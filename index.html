@@ -3,1408 +3,198 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi de Projet - CEN Corse</title>
-    
+    <title>Suivi de projet — CEN Corse</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="shortcut icon" href="favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>window.SUPABASE_URL = window.SUPABASE_URL || ''; window.SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || '';</script>
+    <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    
-    <style>
-        :root {
-            --primary: #3b82f6;
-            --primary-light: #60a5fa;
-            --primary-dark: #1e40af;
-            --accent: #10b981;
-            --accent-light: #34d399;
-            --warning: #f59e0b;
-            --danger: #ef4444;
-            --success: #22c55e;
-            --bg-main: #0f172a;
-            --bg-card: #1e293b;
-            --bg-elevated: #334155;
-            --text-primary: #f1f5f9;
-            --text-secondary: #94a3b8;
-            --text-muted: #64748b;
-            --border: #334155;
-            --shadow: 0 4px 20px rgba(0,0,0,0.3);
-            --shadow-lg: 0 8px 40px rgba(0,0,0,0.4);
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: 'Inter', -apple-system, sans-serif;
-            background: var(--bg-main);
-            color: var(--text-primary);
-            min-height: 100vh;
-            line-height: 1.6;
-        }
-
-        /* ========== LOADING SCREEN ========== */
-        .loading-screen {
-            position: fixed;
-            inset: 0;
-            background: var(--bg-main);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.4s, visibility 0.4s;
-        }
-
-        .loading-screen::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
-                        radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 50%);
-        }
-
-        .loading-screen.hidden {
-            opacity: 0;
-            visibility: hidden;
-        }
-
-        .loading-logo {
-            width: 140px;
-            height: auto;
-            margin-bottom: 1.5rem;
-            animation: pulse 2s ease-in-out infinite;
-            position: relative;
-            z-index: 1;
-            filter: drop-shadow(0 0 20px rgba(59, 130, 246, 0.3));
-        }
-
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.03); opacity: 0.9; }
-        }
-
-        .loading-text {
-            color: var(--text-primary);
-            font-size: 1.1rem;
-            font-weight: 400;
-            margin-bottom: 1.5rem;
-            letter-spacing: 0.04em;
-            position: relative;
-            z-index: 1;
-        }
-
-        .loading-spinner {
-            width: 40px;
-            height: 40px;
-            border: 3px solid var(--border);
-            border-top-color: var(--accent);
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            position: relative;
-            z-index: 1;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        .loading-progress {
-            width: 200px;
-            height: 4px;
-            background: var(--border);
-            border-radius: 2px;
-            margin-top: 1.5rem;
-            overflow: hidden;
-            position: relative;
-            z-index: 1;
-        }
-
-        .loading-progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            border-radius: 2px;
-            width: 0%;
-            transition: width 0.3s;
-        }
-
-        /* ========== UPLOAD SCREEN ========== */
-        .upload-screen {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 1.5rem;
-            background: var(--bg-main);
-            position: relative;
-        }
-
-        .upload-screen::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
-                        radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 50%);
-            pointer-events: none;
-        }
-
-        .upload-screen.hidden { display: none; }
-
-        .upload-header {
-            text-align: center;
-            margin-bottom: 2rem;
-            position: relative;
-            z-index: 1;
-        }
-
-        .upload-logo {
-            width: 120px;
-            margin-bottom: 1.25rem;
-            filter: drop-shadow(0 0 15px rgba(59, 130, 246, 0.2));
-        }
-
-        .upload-header h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: 2rem;
-            color: var(--text-primary);
-            margin-bottom: 0.4rem;
-        }
-
-        .upload-header p {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
-        }
-
-        .upload-zone {
-            background: var(--bg-card);
-            border: 2px dashed var(--border);
-            border-radius: 1rem;
-            padding: 2.5rem 2rem;
-            text-align: center;
-            max-width: 420px;
-            width: 100%;
-            cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: var(--shadow);
-            position: relative;
-            z-index: 1;
-        }
-
-        .upload-zone:hover {
-            border-color: var(--accent);
-            box-shadow: var(--shadow-lg), 0 0 30px rgba(16, 185, 129, 0.1);
-            transform: translateY(-2px);
-        }
-
-        .upload-zone.dragover {
-            border-color: var(--accent);
-            background: rgba(16, 185, 129, 0.05);
-        }
-
-        .upload-icon {
-            width: 70px;
-            height: 70px;
-            background: linear-gradient(135deg, var(--primary), var(--accent));
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 1.25rem;
-            font-size: 1.75rem;
-        }
-
-        .upload-zone h2 {
-            font-size: 1.15rem;
-            color: var(--text-primary);
-            margin-bottom: 0.4rem;
-        }
-
-        .upload-zone p {
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            margin-bottom: 1.25rem;
-        }
-
-        .upload-btn {
-            background: linear-gradient(135deg, var(--primary), var(--primary-light));
-            color: white;
-            padding: 0.7rem 1.75rem;
-            border-radius: 2rem;
-            border: none;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s;
-            font-size: 0.9rem;
-        }
-
-        .upload-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
-        }
-
-        #file-input { display: none; }
-
-        /* ========== DASHBOARD ========== */
-        .dashboard { display: none; }
-        .dashboard.active { display: block; }
-
-        .app-header {
-            background: var(--bg-card);
-            border-bottom: 1px solid var(--border);
-            padding: 0.75rem 1.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 0.75rem;
-        }
-
-        .app-header-left {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .app-logo {
-            width: 50px;
-            height: auto;
-            filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.2));
-        }
-
-        .app-title {
-            font-family: 'Playfair Display', serif;
-            font-size: 1.15rem;
-            color: var(--text-primary);
-        }
-
-        .project-name {
-            background: var(--bg-elevated);
-            padding: 0.3rem 0.85rem;
-            border-radius: 2rem;
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-            max-width: 250px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .app-header-right {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .date-range {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-        }
-
-        .date-range input {
-            padding: 0.35rem 0.5rem;
-            border: 1px solid var(--border);
-            border-radius: 0.35rem;
-            font-size: 0.75rem;
-            color: var(--text-primary);
-            background: var(--bg-elevated);
-            width: 115px;
-        }
-
-        .btn {
-            padding: 0.4rem 0.85rem;
-            border-radius: 0.4rem;
-            font-size: 0.75rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-        }
-
-        .btn-outline {
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-        }
-
-        .btn-outline:hover {
-            border-color: var(--primary);
-            color: var(--primary);
-            background: rgba(59, 130, 246, 0.1);
-        }
-
-        .main-content {
-            max-width: 1400px;
-            margin: 0 auto;
-            padding: 1rem 1.5rem;
-        }
-
-        /* Progress Overview */
-        .progress-overview {
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(16, 185, 129, 0.1) 100%);
-            border: 1px solid var(--border);
-            border-radius: 0.75rem;
-            padding: 1rem 1.25rem;
-            color: var(--text-primary);
-            margin-bottom: 1rem;
-        }
-
-        .progress-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 0.75rem;
-            flex-wrap: wrap;
-            gap: 0.5rem;
-        }
-
-        .progress-header h2 {
-            font-size: 0.85rem;
-            font-weight: 500;
-            color: var(--text-secondary);
-        }
-
-        .progress-percent {
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: var(--accent);
-        }
-
-        .progress-bar-container {
-            background: var(--bg-elevated);
-            border-radius: 0.25rem;
-            height: 8px;
-            overflow: hidden;
-            margin-bottom: 0.5rem;
-        }
-
-        .progress-bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-            border-radius: 0.25rem;
-            transition: width 0.5s ease;
-        }
-
-        .progress-stats {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.75rem;
-            color: var(--text-secondary);
-        }
-
-        /* Stats Cards */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-        }
-
-        .stat-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            padding: 0.75rem 1rem;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-        }
-
-        .stat-card:hover {
-            border-color: var(--primary);
-            transform: translateY(-1px);
-        }
-
-        .stat-icon {
-            width: 38px;
-            height: 38px;
-            border-radius: 0.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.1rem;
-            flex-shrink: 0;
-        }
-
-        .stat-icon.blue { background: rgba(59, 130, 246, 0.2); }
-        .stat-icon.green { background: rgba(16, 185, 129, 0.2); }
-        .stat-icon.orange { background: rgba(245, 158, 11, 0.2); }
-        .stat-icon.purple { background: rgba(139, 92, 246, 0.2); }
-
-        .stat-content { flex: 1; min-width: 0; }
-
-        .stat-label {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            margin-bottom: 0.15rem;
-        }
-
-        .stat-value {
-            font-size: 1.3rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            line-height: 1.2;
-        }
-
-        .stat-value small {
-            font-size: 0.75rem;
-            font-weight: 400;
-            color: var(--text-muted);
-        }
-
-        /* Tabs */
-        .tabs {
-            display: flex;
-            gap: 0.25rem;
-            margin-bottom: 1rem;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            padding: 0.35rem;
-            border-radius: 0.5rem;
-        }
-
-        .tab {
-            padding: 0.5rem 1rem;
-            border: none;
-            background: transparent;
-            border-radius: 0.35rem;
-            color: var(--text-muted);
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            font-size: 0.8rem;
-        }
-
-        .tab:hover {
-            color: var(--text-primary);
-            background: var(--bg-elevated);
-        }
-
-        .tab.active {
-            background: var(--primary);
-            color: white;
-        }
-
-        /* Sections */
-        .section { display: none; }
-        .section.active { display: block; animation: fadeIn 0.3s; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Missions Grid */
-        .missions-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 0.75rem;
-        }
-
-        .mission-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            padding: 1rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            border-left: 3px solid var(--accent);
-        }
-
-        .mission-card:hover {
-            border-color: var(--primary);
-            transform: translateY(-1px);
-        }
-
-        .mission-card.over-budget {
-            border-left-color: var(--danger);
-        }
-
-        .mission-card h3 {
-            font-size: 0.8rem;
-            color: var(--text-primary);
-            margin-bottom: 0.75rem;
-            line-height: 1.4;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-            min-height: 2.2em;
-        }
-
-        .mission-progress {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .mission-progress-bar {
-            flex: 1;
-            height: 6px;
-            background: var(--bg-elevated);
-            border-radius: 3px;
-            overflow: hidden;
-        }
-
-        .mission-progress-fill {
-            height: 100%;
-            border-radius: 3px;
-            transition: width 0.3s;
-        }
-
-        .mission-progress-fill.normal { background: var(--accent); }
-        .mission-progress-fill.over { background: var(--danger); }
-
-        .mission-percent {
-            font-weight: 700;
-            font-size: 0.85rem;
-            min-width: 50px;
-            text-align: right;
-        }
-
-        .mission-percent.normal { color: var(--accent); }
-        .mission-percent.over { color: var(--danger); }
-
-        .mission-stats {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.7rem;
-            color: var(--text-muted);
-        }
-
-        /* Mission Detail Modal */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.7);
-            backdrop-filter: blur(4px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            padding: 1rem;
-        }
-
-        .modal-overlay.active { display: flex; }
-
-        .modal {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 0.75rem;
-            max-width: 500px;
-            width: 100%;
-            max-height: 85vh;
-            overflow-y: auto;
-            box-shadow: var(--shadow-lg);
-        }
-
-        .modal-header {
-            padding: 1.25rem;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-        }
-
-        .modal-header h2 {
-            font-size: 0.95rem;
-            color: var(--text-primary);
-            padding-right: 1rem;
-            line-height: 1.4;
-        }
-
-        .modal-close {
-            background: var(--bg-elevated);
-            border: none;
-            font-size: 1.1rem;
-            cursor: pointer;
-            color: var(--text-secondary);
-            line-height: 1;
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s;
-        }
-
-        .modal-close:hover {
-            background: var(--danger);
-            color: white;
-        }
-
-        .modal-body {
-            padding: 1.25rem;
-        }
-
-        .detail-stats {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.75rem;
-            margin-bottom: 1.25rem;
-        }
-
-        .detail-stat {
-            text-align: center;
-            padding: 0.85rem 0.5rem;
-            background: var(--bg-elevated);
-            border-radius: 0.5rem;
-        }
-
-        .detail-stat-value {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: var(--text-primary);
-        }
-
-        .detail-stat-value.over { color: var(--danger); }
-        .detail-stat-value.normal { color: var(--accent); }
-
-        .detail-stat-label {
-            font-size: 0.65rem;
-            color: var(--text-muted);
-            margin-top: 0.2rem;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-        }
-
-        /* Charts */
-        .charts-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 0.75rem;
-            margin-bottom: 1rem;
-        }
-
-        .chart-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 0.5rem;
-            padding: 1rem;
-        }
-
-        .chart-card.full { grid-column: 1 / -1; }
-
-        .chart-card h3 {
-            font-size: 0.85rem;
-            color: var(--text-primary);
-            margin-bottom: 0.75rem;
-            font-weight: 600;
-        }
-
-        /* Footer */
-        .app-footer {
-            text-align: center;
-            padding: 1.25rem;
-            color: var(--text-muted);
-            font-size: 0.75rem;
-            border-top: 1px solid var(--border);
-        }
-
-        /* Responsive */
-        @media (max-width: 1100px) {
-            .stats-grid { grid-template-columns: repeat(2, 1fr); }
-            .charts-grid { grid-template-columns: 1fr; }
-        }
-
-        @media (max-width: 768px) {
-            .app-header { 
-                padding: 0.75rem; 
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .app-header-left, .app-header-right {
-                justify-content: center;
-            }
-            .main-content { padding: 0.75rem; }
-            .progress-overview { padding: 0.85rem; }
-            .progress-percent { font-size: 1.5rem; }
-            .progress-header h2 { font-size: 0.8rem; }
-            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
-            .stat-card { padding: 0.6rem 0.85rem; }
-            .stat-icon { width: 32px; height: 32px; font-size: 0.95rem; }
-            .stat-value { font-size: 1.1rem; }
-            .stat-label { font-size: 0.6rem; }
-            .missions-grid { grid-template-columns: 1fr; }
-            .detail-stats { grid-template-columns: repeat(3, 1fr); }
-            .tabs { flex-wrap: wrap; gap: 0.2rem; }
-            .tab { padding: 0.4rem 0.75rem; font-size: 0.75rem; }
-            .upload-logo { width: 100px; }
-            .loading-logo { width: 110px; }
-            .app-logo { width: 42px; }
-        }
-
-        @media (max-width: 480px) {
-            .main-content { padding: 0.5rem; }
-            .stats-grid { grid-template-columns: 1fr 1fr; }
-            .stat-card { 
-                flex-direction: column; 
-                align-items: flex-start; 
-                gap: 0.35rem; 
-                padding: 0.6rem;
-            }
-            .date-range { 
-                flex-wrap: wrap; 
-                justify-content: center;
-                gap: 0.3rem;
-            }
-            .date-range input { width: 115px; }
-            .app-title { font-size: 1rem; }
-            .app-logo { width: 38px; }
-            .upload-logo { width: 90px; }
-            .loading-logo { width: 100px; }
-            .upload-header h1 { font-size: 1.5rem; }
-        }
-    </style>
+    <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-    <!-- Loading Screen -->
-    <div class="loading-screen" id="loading-screen">
-        <img src="Logo_CENCorse-removebg-preview.png" alt="CEN Corse" class="loading-logo">
-        <div class="loading-text">Chargement du projet...</div>
-        <div class="loading-spinner"></div>
-        <div class="loading-progress">
-            <div class="loading-progress-bar" id="loading-bar"></div>
+    <!-- Accueil : avancement des projets en mémoire -->
+    <div class="home-screen" id="home-screen">
+        <header class="home-header">
+            <img src="Logo_CENCorse-removebg-preview.png" alt="CEN Corse" class="home-logo">
+            <h1>Suivi de projet</h1>
+        </header>
+        <div class="home-toolbar">
+            <button type="button" class="btn btn-primary" id="btn-new-project">+ Projet</button>
+            <input type="file" id="file-input-new" accept=".xlsx,.xls" hidden>
         </div>
+        <div class="projects-grid" id="projects-grid"></div>
+        <p class="home-empty" id="home-empty">Aucun projet — importez un Excel Eurécia</p>
     </div>
 
-    <!-- Upload Screen -->
-    <div class="upload-screen" id="upload-screen">
-        <div class="upload-header">
-            <img src="Logo_CENCorse-removebg-preview.png" alt="CEN Corse" class="upload-logo">
-            <h1>Suivi de Projet</h1>
-            <p>Conservatoire d'espaces naturels de Corse</p>
-        </div>
-        
-        <div class="upload-zone" id="upload-zone">
-            <div class="upload-icon">📊</div>
-            <h2>Importer un fichier de suivi</h2>
-            <p>Glissez-déposez votre fichier Excel ou cliquez pour sélectionner</p>
-            <button class="upload-btn">Sélectionner un fichier</button>
-            <input type="file" id="file-input" accept=".xlsx,.xls">
-        </div>
-    </div>
-
-    <!-- Dashboard -->
     <div class="dashboard" id="dashboard">
         <header class="app-header">
-            <div class="app-header-left">
-                <img src="Logo_CENCorse-removebg-preview.png" alt="CEN Corse" class="app-logo">
-                <span class="app-title">Suivi de Projet</span>
-                <span class="project-name" id="project-name"></span>
-            </div>
-            <div class="app-header-right">
-                <div class="date-range">
-                    <span>Du</span>
-                    <input type="date" id="project-start">
-                    <span>au</span>
-                    <input type="date" id="project-end">
+            <button type="button" class="btn btn-ghost" id="btn-home">← Accueil</button>
+            <img src="Logo_CENCorse-removebg-preview.png" alt="" class="brand-logo-sm">
+            <div class="header-meta">
+                <div class="project-name-row">
+                    <strong id="project-name">—</strong>
+                    <button type="button" class="btn btn-ghost btn-rename" id="btn-rename-project" title="Renommer le projet">Renommer</button>
                 </div>
-                <button class="btn btn-outline" id="btn-reload">↻ Nouveau fichier</button>
+                <span id="file-label" class="file-label"></span>
             </div>
+            <div class="header-kpi mono" id="header-kpi"></div>
+            <div class="date-range">
+                <input type="date" id="project-start" aria-label="Début">
+                <span>—</span>
+                <input type="date" id="project-end" aria-label="Fin">
+            </div>
+            <button type="button" class="btn btn-outline" id="btn-replace-excel">Remplacer Excel</button>
+            <input type="file" id="file-input-replace" accept=".xlsx,.xls" hidden>
         </header>
 
         <main class="main-content">
-            <!-- Progress Overview -->
-            <div class="progress-overview">
-                <div class="progress-header">
+            <p class="db-banner" id="db-banner">Hors ligne</p>
+
+            <section class="kpi-strip" id="kpi-strip" aria-label="Indicateurs clés">
+                <article class="kpi-tile kpi-tile--scope">
+                    <span class="kpi-tile-label">Périmètre</span>
+                    <span class="kpi-tile-value mono" id="kpi-scope">—</span>
+                    <span class="kpi-tile-hint" id="kpi-scope-hint"></span>
+                </article>
+                <article class="kpi-tile kpi-tile--realized">
+                    <span class="kpi-tile-label">Réalisé</span>
+                    <span class="kpi-tile-value mono" id="kpi-realized">—</span>
+                    <span class="kpi-tile-unit">jours</span>
+                </article>
+                <article class="kpi-tile kpi-tile--planned">
+                    <span class="kpi-tile-label">Prévu</span>
+                    <span class="kpi-tile-value mono" id="kpi-planned">—</span>
+                    <span class="kpi-tile-unit">jours</span>
+                </article>
+                <article class="kpi-tile kpi-tile--pct">
+                    <span class="kpi-tile-label">Avancement</span>
+                    <span class="kpi-tile-value mono" id="kpi-pct">—</span>
+                    <span class="kpi-tile-hint" id="kpi-carry-hint"></span>
+                </article>
+            </section>
+
+            <section class="box-previsions" id="box-previsions">
+                <header class="prev-box-header">
+                    <div class="prev-box-header-row">
+                        <h2 class="prev-box-title">Prévisions</h2>
+                        <span class="save-status" id="save-status"></span>
+                    </div>
+                    <div class="prev-toolbar">
+                        <div class="prev-fiche" id="forecast-fiche-display" aria-live="polite">
+                            <span class="prev-fiche-kicker">Fiche en cours</span>
+                            <p class="prev-fiche-name" id="forecast-fiche-name">—</p>
+                            <span class="prev-fiche-sync" id="forecast-fiche-sync" hidden></span>
+                        </div>
+                        <div class="prev-toolbar-actions">
+                            <button type="button" class="btn btn-ghost" id="btn-load-forecast" title="Recharger les prévisions depuis la base">Recharger</button>
+                            <button type="button" class="btn btn-primary" id="btn-save-forecast">Enregistrer</button>
+                        </div>
+                        <select id="forecast-project-select" hidden aria-hidden="true" tabindex="-1"><option value="">—</option></select>
+                        <input type="hidden" id="forecast-project-new" value="">
+                    </div>
+                </header>
+
+                <input type="hidden" id="forecast-year" value="">
+                <div class="prev-year-section">
+                    <div class="year-tabs-row">
+                        <nav class="year-tabs year-tabs--box" id="year-tabs" aria-label="Année"></nav>
+                        <div class="year-add-control">
+                            <input type="number" id="year-add-input" class="year-add-input" min="2000" max="2100" step="1" placeholder="ex. 2027" aria-label="Année à ajouter">
+                            <button type="button" class="btn btn-ghost btn-year-add" id="btn-add-year" title="Ajouter une année de prévision (sans temps Eurécia)">+ Année</button>
+                        </div>
+                    </div>
+                    <div class="prev-year-meta" id="forecast-year-context"></div>
+                </div>
+
+                <div class="previsions-cols">
+                    <article class="prev-panel">
+                        <header class="prev-panel-header">
+                            <h3 id="actions-col-title">Actions</h3>
+                            <p class="prev-actions-hint">Chaque action reporte vers l’année suivante : prévu effectif (N−1) − réalisé (N−1), positif ou négatif (sur-réalisation). Même libellé entre années = même action.</p>
+                        </header>
+                        <div class="previsions-scroll-area">
+                            <div class="previsions-head"><span>Action</span><span class="prev-col-num">Prévu (j)</span><span></span></div>
+                            <div id="manual-missions-list" class="previsions-list"></div>
+                            <div class="prev-add-action">
+                                <input type="text" id="new-mission-name" class="prev-add-name" placeholder="Nouvelle action…" maxlength="200">
+                                <input type="number" id="new-mission-days" class="prev-input prev-add-days" min="0" step="0.1" placeholder="j">
+                                <button type="button" class="btn btn-ghost btn-add-mission" id="btn-add-mission" title="Ajouter l'action">+</button>
+                            </div>
+                        </div>
+                    </article>
+                    <article class="prev-panel" id="collab-col">
+                        <header class="prev-panel-header">
+                            <div>
+                                <h3 id="collab-col-title">Salariés</h3>
+                                <p class="collab-year-note" id="collab-year-note"></p>
+                            </div>
+                        </header>
+                        <div class="previsions-scroll-area">
+                            <div class="previsions-head"><span>Salarié</span><span class="prev-col-num">Prévu (j)</span></div>
+                            <div id="manual-collaborators-list" class="previsions-list"></div>
+                        </div>
+                    </article>
+                </div>
+
+                <footer class="prev-box-footer progress-line inactive" id="progress-block">
+                    <div class="progress-bar-container"><div class="progress-bar-fill" id="global-bar"></div></div>
+                    <span class="mono" id="progress-label">—</span>
+                </footer>
+            </section>
+
+            <section class="analytics-block">
+                <header class="section-head">
                     <div>
-                        <h2>Avancement Global du Projet</h2>
-                        <div class="progress-percent" id="global-percent">0%</div>
+                        <h2 class="section-title">Analyse</h2>
+                        <p class="section-sub">Répartition et avancement par action</p>
                     </div>
-                    <div id="timeline-info" style="text-align: right; font-size: 0.75rem;"></div>
+                    <nav class="year-tabs year-tabs-charts" id="year-tabs-charts" aria-label="Année affichée"></nav>
+                </header>
+            <div class="charts-layout">
+                <div class="chart-card chart-hero">
+                    <h3 id="chart-actions-title">Actions — avancement</h3>
+                    <div id="chart-completion" class="chart-mount"></div>
                 </div>
-                <div class="progress-bar-container">
-                    <div class="progress-bar-fill" id="global-bar" style="width: 0%"></div>
+                <div class="charts-row">
+                    <div class="chart-card"><h3>Répartition réalisée</h3><div id="chart-missions-pie" class="chart-mount"></div></div>
+                    <div class="chart-card"><h3 id="chart-collab-title">Salariés — réalisé / prévu</h3><div id="chart-collaborators" class="chart-mount"></div></div>
                 </div>
-                <div class="progress-stats">
-                    <span id="realized-days">0 jours réalisés</span>
-                    <span id="objective-days">sur 0 jours prévus</span>
+                <div class="chart-card chart-wide">
+                    <h3>Cumul dans le temps</h3>
+                    <div id="chart-timeline-inline" class="chart-mount"></div>
                 </div>
             </div>
-
-            <!-- Stats Cards -->
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <div class="stat-icon blue">📅</div>
-                    <div class="stat-content">
-                        <div class="stat-label">Jours Réalisés</div>
-                        <div class="stat-value" id="stat-days">0</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon green">🎯</div>
-                    <div class="stat-content">
-                        <div class="stat-label">Jours Prévus</div>
-                        <div class="stat-value" id="stat-objective">0</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon orange">📋</div>
-                    <div class="stat-content">
-                        <div class="stat-label">Missions</div>
-                        <div class="stat-value" id="stat-missions">0</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon purple">👥</div>
-                    <div class="stat-content">
-                        <div class="stat-label">Collaborateurs</div>
-                        <div class="stat-value" id="stat-collabs">0</div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tabs -->
-            <div class="tabs">
-                <button class="tab active" data-tab="overview">📊 Vue Générale</button>
-                <button class="tab" data-tab="missions">🎯 Missions</button>
-                <button class="tab" data-tab="timeline">📅 Timeline</button>
-            </div>
-
-            <!-- Overview Section -->
-            <div class="section active" id="section-overview">
-                <div class="charts-grid">
-                    <div class="chart-card">
-                        <h3>📊 Répartition par Mission</h3>
-                        <div id="chart-missions-pie"></div>
-                    </div>
-                    <div class="chart-card">
-                        <h3>📈 Complétion par Mission</h3>
-                        <div id="chart-completion"></div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Missions Section -->
-            <div class="section" id="section-missions">
-                <div class="missions-grid" id="missions-grid"></div>
-            </div>
-
-            <!-- Timeline Section -->
-            <div class="section" id="section-timeline">
-                <div class="chart-card">
-                    <h3>📅 Évolution dans le temps</h3>
-                    <div id="chart-timeline"></div>
-                </div>
-            </div>
+            </section>
         </main>
-
-        <footer class="app-footer">
-            Conservatoire d'espaces naturels de Corse — Outil de suivi de projet
-        </footer>
     </div>
 
-    <!-- Mission Detail Modal -->
-    <div class="modal-overlay" id="modal-overlay">
-        <div class="modal">
-            <div class="modal-header">
-                <h2 id="modal-title">Mission</h2>
-                <button class="modal-close" id="modal-close">×</button>
-            </div>
-            <div class="modal-body">
-                <div class="detail-stats">
-                    <div class="detail-stat">
-                        <div class="detail-stat-value" id="modal-realized">0</div>
-                        <div class="detail-stat-label">Jours réalisés</div>
-                    </div>
-                    <div class="detail-stat">
-                        <div class="detail-stat-value" id="modal-objective">0</div>
-                        <div class="detail-stat-label">Jours prévus</div>
-                    </div>
-                    <div class="detail-stat">
-                        <div class="detail-stat-value" id="modal-percent">0%</div>
-                        <div class="detail-stat-label">Complétion</div>
-                    </div>
-                </div>
-                <div id="modal-chart"></div>
+    <input type="hidden" id="manual-total-objective">
+    <span id="stat-days" hidden></span>
+    <span id="stat-objective" hidden></span>
+    <span id="stat-missions" hidden></span>
+    <span id="stat-collabs" hidden></span>
+    <span id="global-percent" hidden></span>
+    <span id="realized-days" hidden></span>
+    <span id="objective-days" hidden></span>
+    <span id="timeline-info" hidden></span>
+    <select id="forecast-scope" hidden><option value="year" selected>year</option></select>
+
+    <div class="modal-overlay" id="rename-modal" aria-hidden="true">
+        <div class="modal-dialog" role="dialog" aria-labelledby="rename-modal-title">
+            <h2 id="rename-modal-title">Renommer le projet</h2>
+            <input type="text" id="rename-input" class="rename-input" maxlength="200" autocomplete="off">
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" id="rename-cancel">Annuler</button>
+                <button type="button" class="btn btn-primary" id="rename-confirm">Enregistrer</button>
             </div>
         </div>
     </div>
 
-    <script>
-        // ========== STATE ==========
-        let rawData = [];
-        let missions = [];
-        let collaborators = [];
-        let objectives = {};
-        let projectStartDate = null;
-        let projectEndDate = null;
-        let charts = {};
-
-        // ========== DOM ==========
-        const loadingScreen = document.getElementById('loading-screen');
-        const uploadScreen = document.getElementById('upload-screen');
-        const uploadZone = document.getElementById('upload-zone');
-        const fileInput = document.getElementById('file-input');
-        const dashboard = document.getElementById('dashboard');
-        const loadingBar = document.getElementById('loading-bar');
-
-        // ========== INIT ==========
-        loadingScreen.classList.add('hidden');
-
-        // ========== EVENTS ==========
-        uploadZone.addEventListener('click', () => fileInput.click());
-        uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
-        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
-        uploadZone.addEventListener('drop', e => {
-            e.preventDefault();
-            uploadZone.classList.remove('dragover');
-            if (e.dataTransfer.files[0]) processFile(e.dataTransfer.files[0]);
-        });
-        fileInput.addEventListener('change', e => {
-            if (e.target.files[0]) processFile(e.target.files[0]);
-        });
-
-        document.getElementById('btn-reload').addEventListener('click', () => {
-            dashboard.classList.remove('active');
-            uploadScreen.classList.remove('hidden');
-            fileInput.value = '';
-        });
-
-        document.querySelectorAll('.tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-                tab.classList.add('active');
-                document.getElementById(`section-${tab.dataset.tab}`).classList.add('active');
-            });
-        });
-
-        document.getElementById('modal-close').addEventListener('click', () => {
-            document.getElementById('modal-overlay').classList.remove('active');
-        });
-
-        document.getElementById('modal-overlay').addEventListener('click', e => {
-            if (e.target.id === 'modal-overlay') {
-                document.getElementById('modal-overlay').classList.remove('active');
-            }
-        });
-
-        document.getElementById('project-start').addEventListener('change', updateAll);
-        document.getElementById('project-end').addEventListener('change', updateAll);
-
-        // ========== FILE PROCESSING ==========
-        function processFile(file) {
-            uploadScreen.classList.add('hidden');
-            loadingScreen.classList.remove('hidden');
-            loadingBar.style.width = '10%';
-
-            const projectName = file.name.replace(/\.(xlsx|xls)$/i, '').replace(/^Copie de\s*/i, '');
-            document.getElementById('project-name').textContent = projectName;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                loadingBar.style.width = '30%';
-                
-                setTimeout(() => {
-                    try {
-                        const data = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                        loadingBar.style.width = '50%';
-
-                        let allData = [];
-                        for (const sheetName of workbook.SheetNames) {
-                            const sheet = workbook.Sheets[sheetName];
-                            const json = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
-                            
-                            if (json.length > 0) {
-                                const keys = Object.keys(json[0]);
-                                const colMapping = detectColumnMapping(keys);
-                                
-                                if (colMapping.nom || colMapping.prenom) {
-                                    const transformed = json.map((row, idx) => transformRow(row, idx, colMapping)).filter(r => r);
-                                    allData = allData.concat(transformed);
-                                }
-                            }
-                        }
-
-                        loadingBar.style.width = '70%';
-
-                        if (allData.length === 0) {
-                            throw new Error('Aucune donnée valide trouvée');
-                        }
-
-                        rawData = allData;
-                        missions = [...new Set(rawData.map(r => r.mission).filter(m => m))].sort();
-                        collaborators = [...new Set(rawData.map(r => r.person).filter(p => p))].sort();
-
-                        extractObjectives();
-                        extractDates();
-
-                        loadingBar.style.width = '100%';
-
-                        setTimeout(() => {
-                            loadingScreen.classList.add('hidden');
-                            dashboard.classList.add('active');
-                            updateAll();
-                        }, 500);
-
-                    } catch (error) {
-                        console.error(error);
-                        loadingScreen.classList.add('hidden');
-                        uploadScreen.classList.remove('hidden');
-                        alert('Erreur: ' + error.message);
-                    }
-                }, 100);
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        function detectColumnMapping(keys) {
-            const mapping = { nom: null, prenom: null, mission: null, days: null, date: null, objective: null };
-            
-            for (const key of keys) {
-                const kl = key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                
-                if (kl === 'nom' || (kl.includes('nom') && !kl.includes('prenom'))) mapping.nom = key;
-                if (kl === 'prenom' || kl.includes('prenom')) mapping.prenom = key;
-                if (!mapping.mission && (kl.match(/^axe\s*\d/) || kl === 'axe' || kl.includes('mission'))) mapping.mission = key;
-                if (!mapping.days && kl.includes('nb') && kl.includes('jour') && !kl.includes('charge')) mapping.days = key;
-                if (!mapping.objective && (kl.includes('charge') || kl.includes('previs'))) mapping.objective = key;
-                if (!mapping.date && kl.includes('date')) mapping.date = key;
-            }
-            
-            return mapping;
-        }
-
-        function transformRow(row, rowIndex, colMapping) {
-            const nom = String(row[colMapping.nom] || '').trim();
-            const prenom = String(row[colMapping.prenom] || '').trim();
-            const person = prenom && nom ? `${prenom} ${nom}` : (nom || prenom);
-            const mission = String(row[colMapping.mission] || '').trim();
-            const days = parseDays(row[colMapping.days]);
-            const objective = parseDays(row[colMapping.objective]);
-            const date = parseDate(row[colMapping.date]);
-
-            if (!person || !mission) return null;
-            if (person.toLowerCase().includes('total')) return null;
-
-            return { person, mission, days, objective, date };
-        }
-
-        function parseDate(val) {
-            if (!val) return null;
-            if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
-            
-            const str = String(val).trim();
-            const usMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-            if (usMatch) {
-                let month = parseInt(usMatch[1]) - 1;
-                let day = parseInt(usMatch[2]);
-                let year = parseInt(usMatch[3]);
-                if (year < 100) year += 2000;
-                if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
-                    return new Date(year, month, day);
-                }
-            }
-            return null;
-        }
-
-        function parseDays(val) {
-            if (!val) return 0;
-            if (typeof val === 'number') return Math.abs(val);
-            const num = parseFloat(String(val).replace(',', '.'));
-            return isNaN(num) ? 0 : Math.abs(num);
-        }
-
-        function extractObjectives() {
-            objectives = {};
-            rawData.forEach(r => {
-                if (r.mission && r.objective > 0 && !objectives[r.mission]) {
-                    objectives[r.mission] = r.objective;
-                }
-            });
-        }
-
-        function extractDates() {
-            const dates = rawData.map(r => r.date).filter(d => d instanceof Date && !isNaN(d));
-            if (dates.length > 0) {
-                dates.sort((a, b) => a - b);
-                projectStartDate = dates[0];
-                projectEndDate = dates[dates.length - 1];
-                document.getElementById('project-start').value = projectStartDate.toISOString().split('T')[0];
-                document.getElementById('project-end').value = projectEndDate.toISOString().split('T')[0];
-            }
-        }
-
-        // ========== CALCULATIONS ==========
-        function getTotalRealized() {
-            return rawData.reduce((sum, r) => sum + r.days, 0);
-        }
-
-        function getTotalObjective() {
-            return Object.values(objectives).reduce((sum, v) => sum + v, 0);
-        }
-
-        function getRealizedForMission(mission) {
-            return rawData.filter(r => r.mission === mission).reduce((sum, r) => sum + r.days, 0);
-        }
-
-        function getObjectiveForMission(mission) {
-            return objectives[mission] || 0;
-        }
-
-        // ========== UPDATE UI ==========
-        function updateAll() {
-            updateStats();
-            updateProgress();
-            updateMissionsGrid();
-            updateCharts();
-        }
-
-        function updateStats() {
-            const totalRealized = getTotalRealized();
-            const totalObjective = getTotalObjective();
-
-            document.getElementById('stat-days').textContent = totalRealized.toFixed(1);
-            document.getElementById('stat-objective').textContent = totalObjective.toFixed(1);
-            document.getElementById('stat-missions').textContent = missions.length;
-            document.getElementById('stat-collabs').textContent = collaborators.length;
-        }
-
-        function updateProgress() {
-            const totalRealized = getTotalRealized();
-            const totalObjective = getTotalObjective();
-            const percent = totalObjective > 0 ? (totalRealized / totalObjective) * 100 : 0;
-            const isOver = percent > 100;
-
-            document.getElementById('global-percent').textContent = percent.toFixed(1) + '%';
-            document.getElementById('global-percent').style.color = isOver ? '#ef4444' : '#10b981';
-            document.getElementById('global-bar').style.width = Math.min(percent, 100) + '%';
-            document.getElementById('global-bar').style.background = isOver ? 
-                'linear-gradient(90deg, #ef4444, #dc2626)' : 
-                'linear-gradient(90deg, #3b82f6, #10b981)';
-            
-            document.getElementById('realized-days').textContent = `${totalRealized.toFixed(1)} jours réalisés`;
-            document.getElementById('objective-days').textContent = `sur ${totalObjective.toFixed(1)} jours prévus`;
-
-            // Timeline info
-            if (projectStartDate && projectEndDate) {
-                const start = new Date(document.getElementById('project-start').value || projectStartDate);
-                const end = new Date(document.getElementById('project-end').value || projectEndDate);
-                const now = new Date();
-                const elapsed = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
-                document.getElementById('timeline-info').innerHTML = `
-                    <div>Du ${start.toLocaleDateString('fr-FR')} au ${end.toLocaleDateString('fr-FR')}</div>
-                    <div style="margin-top: 0.25rem; color: var(--primary);">${elapsed.toFixed(0)}% du temps écoulé</div>
-                `;
-            }
-        }
-
-        function updateMissionsGrid() {
-            const grid = document.getElementById('missions-grid');
-            
-            grid.innerHTML = missions.map(m => {
-                const realized = getRealizedForMission(m);
-                const objective = getObjectiveForMission(m);
-                const percent = objective > 0 ? (realized / objective) * 100 : 0;
-                const isOver = percent > 100;
-
-                return `
-                    <div class="mission-card ${isOver ? 'over-budget' : ''}" onclick="showMissionDetail('${m.replace(/'/g, "\\'")}')">
-                        <h3>${m}</h3>
-                        <div class="mission-progress">
-                            <div class="mission-progress-bar">
-                                <div class="mission-progress-fill ${isOver ? 'over' : 'normal'}" style="width: ${Math.min(percent, 100)}%"></div>
-                            </div>
-                            <span class="mission-percent ${isOver ? 'over' : 'normal'}">${percent.toFixed(0)}%</span>
-                        </div>
-                        <div class="mission-stats">
-                            <span>${realized.toFixed(1)} j réalisés</span>
-                            <span>${objective.toFixed(1)} j prévus</span>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function showMissionDetail(mission) {
-            const realized = getRealizedForMission(mission);
-            const objective = getObjectiveForMission(mission);
-            const percent = objective > 0 ? (realized / objective) * 100 : 0;
-            const isOver = percent > 100;
-
-            document.getElementById('modal-title').textContent = mission;
-            document.getElementById('modal-realized').textContent = realized.toFixed(1);
-            document.getElementById('modal-objective').textContent = objective.toFixed(1);
-            document.getElementById('modal-percent').textContent = percent.toFixed(1) + '%';
-            document.getElementById('modal-percent').className = `detail-stat-value ${isOver ? 'over' : 'normal'}`;
-
-            // Radial chart
-            if (charts.modalChart) charts.modalChart.destroy();
-            charts.modalChart = new ApexCharts(document.getElementById('modal-chart'), {
-                series: [Math.min(percent, 100)],
-                chart: { type: 'radialBar', height: 200, background: 'transparent' },
-                plotOptions: {
-                    radialBar: {
-                        hollow: { size: '60%', background: 'transparent' },
-                        track: { background: '#334155', strokeWidth: '100%' },
-                        dataLabels: {
-                            name: { show: true, fontSize: '12px', color: '#94a3b8', offsetY: -5 },
-                            value: { show: true, fontSize: '24px', fontWeight: 700, color: isOver ? '#ef4444' : '#10b981', formatter: () => percent.toFixed(1) + '%', offsetY: 5 }
-                        }
-                    }
-                },
-                colors: [isOver ? '#ef4444' : '#10b981'],
-                labels: ['Progression'],
-                stroke: { lineCap: 'round' }
-            });
-            charts.modalChart.render();
-
-            document.getElementById('modal-overlay').classList.add('active');
-        }
-
-        function updateCharts() {
-            Object.keys(charts).forEach(k => { if (charts[k]?.destroy) charts[k].destroy(); });
-            charts = {};
-
-            const darkTheme = {
-                chart: { background: 'transparent', fontFamily: 'Inter, sans-serif', toolbar: { show: false } },
-                colors: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444'],
-                grid: { borderColor: '#334155', strokeDashArray: 3 },
-                tooltip: { theme: 'dark', style: { fontSize: '12px' } }
-            };
-
-            // Missions Pie - noms complets avec retour à la ligne
-            const missionData = missions.map(m => ({ name: m, value: getRealizedForMission(m) }))
-                .sort((a, b) => b.value - a.value).slice(0, 6);
-
-            if (missionData.length) {
-                charts.missionsPie = new ApexCharts(document.getElementById('chart-missions-pie'), {
-                    ...darkTheme,
-                    series: missionData.map(d => +d.value.toFixed(1)),
-                    chart: { ...darkTheme.chart, type: 'donut', height: 320 },
-                    labels: missionData.map(d => d.name),
-                    legend: { 
-                        position: 'bottom', 
-                        fontSize: '10px',
-                        labels: { colors: '#94a3b8' },
-                        itemMargin: { horizontal: 8, vertical: 4 },
-                        formatter: function(val) {
-                            return val.length > 40 ? val.slice(0, 40) + '...' : val;
-                        }
-                    },
-                    plotOptions: { pie: { donut: { size: '55%', labels: { show: true, name: { color: '#f1f5f9' }, value: { color: '#94a3b8', formatter: v => v + ' j' }, total: { show: true, label: 'Total', color: '#94a3b8', formatter: w => w.globals.seriesTotals.reduce((a,b) => a+b, 0).toFixed(1) + ' j' } } } } },
-                    dataLabels: { enabled: false },
-                    stroke: { show: false }
-                });
-                charts.missionsPie.render();
-            }
-
-            // Completion Chart - barres horizontales avec noms complets
-            const completionData = missions.map(m => {
-                const obj = getObjectiveForMission(m);
-                const real = getRealizedForMission(m);
-                const pct = obj > 0 ? (real / obj) * 100 : 0;
-                return { name: m, percent: pct, isOver: pct > 100 };
-            }).sort((a, b) => b.percent - a.percent);
-
-            if (completionData.length) {
-                const barColors = completionData.map(d => d.isOver ? '#ef4444' : '#10b981');
-                
-                charts.completion = new ApexCharts(document.getElementById('chart-completion'), {
-                    ...darkTheme,
-                    series: [{ name: 'Complétion', data: completionData.map(d => +d.percent.toFixed(1)) }],
-                    chart: { ...darkTheme.chart, type: 'bar', height: Math.max(200, completionData.length * 45) },
-                    plotOptions: { 
-                        bar: { 
-                            horizontal: true, 
-                            borderRadius: 4, 
-                            barHeight: '70%',
-                            distributed: true,
-                            dataLabels: { position: 'center' }
-                        } 
-                    },
-                    xaxis: { 
-                        categories: completionData.map(d => d.name),
-                        max: Math.max(110, ...completionData.map(d => d.percent + 10)),
-                        labels: { style: { fontSize: '10px', colors: '#64748b' } },
-                        axisBorder: { color: '#334155' },
-                        axisTicks: { color: '#334155' }
-                    },
-                    yaxis: { 
-                        labels: { 
-                            style: { fontSize: '10px', colors: '#94a3b8' },
-                            maxWidth: 200,
-                            formatter: function(val) {
-                                return val.length > 35 ? val.slice(0, 35) + '...' : val;
-                            }
-                        } 
-                    },
-                    colors: barColors,
-                    dataLabels: { 
-                        enabled: true, 
-                        formatter: v => v.toFixed(0) + '%', 
-                        style: { fontSize: '11px', fontWeight: 600, colors: ['#fff'] },
-                        offsetX: 0
-                    },
-                    legend: { show: false }
-                });
-                charts.completion.render();
-            }
-
-            // Timeline
-            const byDate = {};
-            rawData.forEach(r => {
-                if (r.date) {
-                    const key = r.date.toISOString().split('T')[0];
-                    byDate[key] = (byDate[key] || 0) + r.days;
-                }
-            });
-            const dateData = Object.entries(byDate).sort((a, b) => a[0].localeCompare(b[0]));
-
-            if (dateData.length >= 1 && projectStartDate && projectEndDate) {
-                let cum = 0;
-                const cumData = dateData.map(d => { cum += d[1]; return { x: new Date(d[0]).getTime(), y: +cum.toFixed(1) }; });
-                
-                if (cumData[0]?.x > projectStartDate.getTime()) {
-                    cumData.unshift({ x: projectStartDate.getTime(), y: 0 });
-                }
-
-                charts.timeline = new ApexCharts(document.getElementById('chart-timeline'), {
-                    ...darkTheme,
-                    series: [{ name: 'Jours cumulés', data: cumData }],
-                    chart: { ...darkTheme.chart, type: 'area', height: 280 },
-                    stroke: { curve: 'smooth', width: 3 },
-                    fill: { 
-                        type: 'gradient', 
-                        gradient: { 
-                            shadeIntensity: 1,
-                            opacityFrom: 0.5, 
-                            opacityTo: 0.05,
-                            stops: [0, 100]
-                        } 
-                    },
-                    xaxis: { 
-                        type: 'datetime', 
-                        min: projectStartDate.getTime(), 
-                        max: projectEndDate.getTime(),
-                        labels: { style: { fontSize: '10px', colors: '#64748b' } },
-                        axisBorder: { color: '#334155' },
-                        axisTicks: { color: '#334155' }
-                    },
-                    yaxis: { 
-                        labels: { 
-                            style: { fontSize: '10px', colors: '#64748b' },
-                            formatter: v => v.toFixed(1) + ' j'
-                        } 
-                    },
-                    colors: ['#3b82f6'],
-                    markers: { size: 4, colors: ['#3b82f6'], strokeColors: '#1e293b', strokeWidth: 2 }
-                });
-                charts.timeline.render();
-            }
-        }
-    </script>
+    <script src="js/app.js"></script>
 </body>
 </html>
