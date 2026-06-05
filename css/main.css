@@ -381,8 +381,24 @@ body::before {
 
 .analytics-block { margin-top: 0.25rem; }
 
-.db-banner { display: none; font-size: 0.8rem; color: var(--planned); margin-bottom: 0.75rem; }
+.db-banner {
+    display: none;
+    font-size: 0.8rem;
+    color: var(--planned);
+    margin-bottom: 0.75rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid rgba(251, 191, 36, 0.25);
+    background: rgba(251, 191, 36, 0.08);
+}
+
 .db-banner.visible { display: block; }
+
+.db-banner.is-online {
+    color: var(--success);
+    border-color: rgba(52, 211, 153, 0.3);
+    background: rgba(52, 211, 153, 0.08);
+}
 
 /* Prévisions — encadré unifié */
 .box-previsions {

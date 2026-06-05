@@ -52,7 +52,7 @@
     // ========== INIT ==========
     initSupabase();
     bindEvents();
-    showHome();
+    void showHome();
 
     function bindEvents() {
         $('btn-new-project').addEventListener('click', () => fileInputNew.click());
@@ -67,7 +67,7 @@
             e.target.value = '';
         });
 
-        $('btn-home').addEventListener('click', () => showHome());
+        $('btn-home').addEventListener('click', () => { void showHome(); });
 
         $('project-start').addEventListener('change', updateAll);
         $('project-end').addEventListener('change', updateAll);
@@ -162,9 +162,12 @@
             supabaseClient = supabase.createClient(url, key);
             dbEnabled = true;
             window.SUPABASE_URL = url;
-            dbBanner.classList.remove('visible');
+            dbBanner.textContent = 'Synchronisation cloud active';
+            dbBanner.classList.add('visible', 'is-online');
         } else {
             dbEnabled = false;
+            dbBanner.textContent = 'Mode local uniquement — config.js absent ou invalide';
+            dbBanner.classList.remove('is-online');
             dbBanner.classList.add('visible');
         }
     }
@@ -769,6 +772,146 @@
         else index.push(item);
         index.sort((a, b) => (b.importedAt || '').localeCompare(a.importedAt || ''));
         saveProjectsIndex(index);
+        const saved = index.find((p) => p.slug === slug) || item;
+        void syncProjectWorkbookToCloud(saved, rows);
+    }
+
+    function mergeIndexEntry(entry) {
+        const index = getProjectsIndex();
+        const i = index.findIndex(
+            (p) => p.slug === entry.slug || (entry.projectId && p.projectId === entry.projectId),
+        );
+        const merged = i >= 0 ? { ...index[i], ...entry } : { ...entry };
+        if (i >= 0) index[i] = merged;
+        else index.push(merged);
+        index.sort((a, b) => (b.importedAt || '').localeCompare(a.importedAt || ''));
+        saveProjectsIndex(index);
+        return merged;
+    }
+
+    function slugForSupabaseProject(name, projectId) {
+        const base = slugify(name);
+        const index = getProjectsIndex();
+        const taken = index.some((p) => p.slug === base && p.projectId && p.projectId !== projectId);
+        return taken ? `${base}-${String(projectId).slice(0, 8)}` : base;
+    }
+
+    function workbookPayloadFromEntry(projectId, entry, rows) {
+        const toDate = (iso) => (iso ? String(iso).split('T')[0] : null);
+        return {
+            project_id: projectId,
+            slug: entry.slug,
+            file_name: entry.fileName || null,
+            imported_at: entry.importedAt || new Date().toISOString(),
+            project_start: toDate(entry.projectStart),
+            project_end: toDate(entry.projectEnd),
+            forecast_year: entry.forecastYear ?? null,
+            extra_years: entry.extraYears || [],
+            rows: serializeRows(rows || []),
+        };
+    }
+
+    async function upsertWorkbookToSupabase(projectId, entry, rows) {
+        if (!dbEnabled || !projectId) return;
+        const { error } = await supabaseClient
+            .from('project_workbooks')
+            .upsert(workbookPayloadFromEntry(projectId, entry, rows), { onConflict: 'project_id' });
+        if (error) throw error;
+    }
+
+    async function syncProjectWorkbookToCloud(entry, rows) {
+        if (!dbEnabled || !entry || !rows?.length) return;
+        try {
+            let projectId = entry.projectId || null;
+            if (!projectId) {
+                const p = await ensureProject(entry.name);
+                projectId = p.id;
+                upsertIndexMeta(entry.slug, { projectId });
+                entry.projectId = projectId;
+            }
+            await upsertWorkbookToSupabase(projectId, entry, rows);
+        } catch (e) {
+            console.warn('Sync cloud workbook', e);
+        }
+    }
+
+    async function fetchWorkbookFromSupabase(projectId) {
+        if (!dbEnabled || !projectId) return null;
+        const { data, error } = await supabaseClient
+            .from('project_workbooks')
+            .select('*')
+            .eq('project_id', projectId)
+            .maybeSingle();
+        if (error) throw error;
+        if (!data) return null;
+        return {
+            slug: data.slug,
+            fileName: data.file_name,
+            importedAt: data.imported_at,
+            projectStart: data.project_start,
+            projectEnd: data.project_end,
+            forecastYear: data.forecast_year,
+            extraYears: data.extra_years || [],
+            rows: deserializeRows(data.rows || []),
+        };
+    }
+
+    async function pushLocalProjectsToSupabase() {
+        if (!dbEnabled) return;
+        const index = getProjectsIndex();
+        for (const entry of index) {
+            const stored = loadProjectFromStorage(entry.slug);
+            if (!stored?.rows?.length) continue;
+            await syncProjectWorkbookToCloud(entry, stored.rows);
+        }
+    }
+
+    async function pullProjectsFromSupabase() {
+        if (!dbEnabled) return;
+        const { data: projects, error: pErr } = await supabaseClient
+            .from('projects')
+            .select('id, name, created_at')
+            .order('name');
+        if (pErr) throw pErr;
+        if (!projects?.length) return;
+
+        const { data: workbooks, error: wErr } = await supabaseClient
+            .from('project_workbooks')
+            .select('*');
+        if (wErr) throw wErr;
+
+        const wbMap = new Map((workbooks || []).map((w) => [w.project_id, w]));
+
+        for (const p of projects) {
+            const wb = wbMap.get(p.id);
+            const slug = wb?.slug || slugForSupabaseProject(p.name, p.id);
+            const entry = mergeIndexEntry({
+                slug,
+                name: p.name,
+                projectId: p.id,
+                fileName: wb?.file_name || null,
+                importedAt: wb?.imported_at || p.created_at,
+                forecastYear: wb?.forecast_year ?? undefined,
+                extraYears: wb?.extra_years || [],
+                projectStart: wb?.project_start ? `${wb.project_start}T00:00:00.000Z` : null,
+                projectEnd: wb?.project_end ? `${wb.project_end}T00:00:00.000Z` : null,
+            });
+            if (wb?.rows?.length) {
+                localStorage.setItem(dataKey(slug), JSON.stringify({
+                    rows: wb.rows,
+                    fileName: wb.file_name,
+                    importedAt: wb.imported_at,
+                    projectStart: entry.projectStart,
+                    projectEnd: entry.projectEnd,
+                }));
+            }
+        }
+    }
+
+    async function syncWithSupabase() {
+        if (!dbEnabled) return;
+        await pushLocalProjectsToSupabase();
+        await pullProjectsFromSupabase();
     }
 
     function loadProjectFromStorage(slug) {
@@ -1200,6 +1343,19 @@
     async function renderHomeProjects() {
         const grid = $('projects-grid');
         const empty = $('home-empty');
+
+        if (dbEnabled) {
+            empty.textContent = 'Synchronisation avec Supabase…';
+            empty.classList.add('visible');
+            grid.innerHTML = '';
+            try {
+                await syncWithSupabase();
+            } catch (e) {
+                console.warn('Sync Supabase accueil', e);
+            }
+            empty.textContent = 'Aucun projet — importez un Excel Eurécia ou synchronisez depuis un autre poste';
+        }
+
         const index = getProjectsIndex();
 
         if (!index.length) {
@@ -1266,7 +1422,7 @@
         });
     }
 
-    function showHome() {
+    async function showHome() {
         activeSlug = null;
         resetProjectState();
         forecastsLoaded = false;
@@ -1284,7 +1440,7 @@
         if (label) label.textContent = '—';
         const syncBadge = $('forecast-fiche-sync');
         if (syncBadge) syncBadge.hidden = true;
-        renderHomeProjects();
+        await renderHomeProjects();
         refreshProjectSelect();
     }
 
@@ -1294,11 +1450,37 @@
     }
 
     async function openProject(slug) {
+        if (dbEnabled) {
+            try { await syncWithSupabase(); } catch (e) { console.warn(e); }
+        }
+
         let index = getProjectsIndex();
         let entry = index.find((p) => p.slug === slug);
-        const stored = loadProjectFromStorage(slug);
-        if (!entry || !stored) {
-            alert('Données introuvables');
+        let stored = loadProjectFromStorage(slug);
+
+        if (entry?.projectId && dbEnabled && (!stored?.rows?.length)) {
+            try {
+                const remote = await fetchWorkbookFromSupabase(entry.projectId);
+                if (remote?.rows?.length) {
+                    saveProjectToStorage(slug, {
+                        ...entry,
+                        fileName: remote.fileName,
+                        importedAt: remote.importedAt,
+                        forecastYear: remote.forecastYear,
+                        extraYears: remote.extraYears,
+                        projectStart: remote.projectStart,
+                        projectEnd: remote.projectEnd,
+                    }, remote.rows);
+                    stored = loadProjectFromStorage(slug);
+                    entry = getProjectsIndex().find((p) => p.slug === slug) || entry;
+                }
+            } catch (e) { console.warn(e); }
+        }
+
+        if (!entry || !stored?.rows?.length) {
+            alert(entry
+                ? 'Données Eurécia introuvables pour ce projet. Réimportez l’Excel ou vérifiez la synchro Supabase.'
+                : 'Projet introuvable.');
             return;
         }
 

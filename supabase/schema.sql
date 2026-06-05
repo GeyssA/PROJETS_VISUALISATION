@@ -45,6 +45,30 @@ create index if not exists idx_project_forecasts_project on public.project_forec
 create index if not exists idx_forecast_missions_forecast on public.forecast_missions(forecast_id);
 create index if not exists idx_forecast_collaborators_forecast on public.forecast_collaborators(forecast_id);
 
+-- Export Eurécia (réalisé) + métadonnées fiche — synchronisation multi-postes / GitHub Pages
+create table if not exists public.project_workbooks (
+  project_id uuid primary key references public.projects(id) on delete cascade,
+  slug text not null,
+  file_name text,
+  imported_at timestamptz not null default now(),
+  project_start date,
+  project_end date,
+  forecast_year integer,
+  extra_years integer[] not null default array[]::integer[],
+  rows jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_project_workbooks_slug on public.project_workbooks(slug);
+
+drop trigger if exists trg_project_workbooks_updated on public.project_workbooks;
+create trigger trg_project_workbooks_updated
+  before update on public.project_workbooks
+  for each row execute function public.set_updated_at();
+
+alter table public.project_workbooks enable row level security;
+create policy "workbooks_all" on public.project_workbooks for all using (true) with check (true);
+
 -- Mise à jour automatique de updated_at
 create or replace function public.set_updated_at()
 returns trigger language plpgsql as $$

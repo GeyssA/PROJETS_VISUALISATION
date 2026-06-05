@@ -1,0 +1,3 @@
+// Copier ce fichier en config.js et renseigner votre projet Supabase
+window.SUPABASE_URL = 'https://plsqyaxeusozaxbzqjrl.supabase.co';
+window.SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBsc3F5YXhldXNvemF4YnpxanJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0ODg3MTUsImV4cCI6MjA5NjA2NDcxNX0.1u54LZbqnQzUXgpNT04Dwc8J3lwDBoxW9tHQU2OUhr4';

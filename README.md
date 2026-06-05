@@ -11,13 +11,14 @@ npm run dev
 
 Ouvrir http://localhost:3000
 
-## Configuration Supabase (optionnel)
+## Configuration Supabase
 
-1. Copier `config.example.js` en `config.js`
-2. Renseigner l’URL et la clé anon du projet Supabase
-3. Exécuter `supabase/schema.sql` dans l’éditeur SQL Supabase
+1. `config.js` contient l’URL et la clé anon (déployé avec GitHub Pages)
+2. Exécuter `supabase/schema.sql` puis **`supabase/migration_workbooks.sql`** dans l’éditeur SQL Supabase
+3. Sur votre poste local : ouvrir l’accueil une fois → les projets Excel sont **poussés** vers Supabase
+4. Sur GitHub Pages : les projets et prévisions sont **téléchargés** depuis Supabase
 
-Sans `config.js`, l’outil fonctionne en **local** (données dans le navigateur).
+Sans Supabase, l’outil fonctionne en **local** uniquement (navigateur).
 
 ## Publier pour les collègues (GitHub Pages)
 
