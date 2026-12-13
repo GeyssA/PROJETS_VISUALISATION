@@ -1,36 +1,31 @@
-# Suivi de projet — CEN Corse
+# ProView — suivi des plans de charge du CEN Corse
 
-Outil de visualisation des temps Eurécia (réalisé) et des prévisions par projet et par année.
+ProView croise **le plan de charge annuel** (jours prévus par personne et par projet) avec **les extractions de temps Eurécia** (jours réalisés), pour voir où en est chaque projet, chaque personne, et l'ensemble de la structure.
 
-## Utilisation locale
+## Utilisation
+
+1. En début d'année, déposer le fichier Excel du plan de charge (feuille « plan charge » ; capacités lues dans la feuille de synthèse « Nb de jours max PdC »).
+2. Chaque mois, déposer l'extraction Eurécia des temps (mensuelle ou générale). Les lignes déjà présentes dans un autre fichier sont ignorées ; un fichier du même nom remplace l'ancien.
+3. Les libellés d'axe Eurécia sont rattachés aux projets par le code « CODE EURECIA N1 » ou le nom du projet. Les autres se rattachent une fois dans **Données** et ProView s'en souvient.
+
+Écrans : vue d'ensemble, projets (liste + fiche), équipe (liste + fiche personne), données. `Ctrl K` ouvre la recherche.
+
+## Règles de calcul
+
+- **Prévu** : lignes « Incontournable » du plan (les lignes « En projet » peuvent être comptées via les réglages ; « Report… » et « ANNULE » sont exclues).
+- **Attendu à date** : prévu × part des jours ouvrés écoulés (week-ends et jours fériés exclus) à la date de la dernière saisie Eurécia.
+- **Statuts** : Dépassé (> 102 % du prévu), Terminé (97–102 %), En retard (< 80 % de l'attendu), En avance (> 112 %), Dans les temps, Non démarré.
+
+## Données et confidentialité
+
+- Les fichiers sont lus **dans le navigateur** (SheetJS) et gardés dans IndexedDB, sur l'ordinateur de la personne. Rien n'est envoyé en ligne.
+- Les feuilles de coûts du plan de charge ne sont jamais lues.
+- Aucun fichier Excel ne doit être versionné ici (dépôt public) : `*.xlsx` et `donnees-demo/` sont ignorés par git.
+
+## Lancer en local
 
 ```bash
-npm install
-npm run dev
+npx serve -l 3000   # ou : py -m http.server 3000
 ```
 
-Ouvrir http://localhost:3000
-
-## Configuration Supabase
-
-1. `config.js` contient l’URL et la clé anon (déployé avec GitHub Pages)
-2. Exécuter `supabase/schema.sql` puis **`supabase/migration_workbooks.sql`** dans l’éditeur SQL Supabase
-3. Sur votre poste local : ouvrir l’accueil une fois → les projets Excel sont **poussés** vers Supabase
-4. Sur GitHub Pages : les projets et prévisions sont **téléchargés** depuis Supabase
-
-Sans Supabase, l’outil fonctionne en **local** uniquement (navigateur).
-
-## Publier pour les collègues (GitHub Pages)
-
-1. Pousser le dépôt sur GitHub (`git_push.bat` ou commandes ci-dessous)
-2. Sur GitHub : **Settings → Pages → Build and deployment**
-   - Source : **Deploy from a branch**
-   - Branch : **main** / dossier **/ (root)**
-3. Pour la synchro Supabase en ligne : ajouter `config.js` sur la machine de déploiement avant le push (fichier ignoré par git — chaque poste le crée localement, ou déploiement manuel du fichier sur Pages si besoin)
-
-URL type : `https://geyssa.github.io/PROJETS_VISUALISATION/`
-
-## Données
-
-- Les fichiers Excel **ne sont pas versionnés** (données métier)
-- Chaque utilisateur importe son export Eurécia depuis l’accueil
+Pas d'étape de compilation : `index.html`, `css/app.css`, `js/*.js` (modules ES).

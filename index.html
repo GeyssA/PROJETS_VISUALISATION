@@ -1,201 +1,47 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Suivi de projet — CEN Corse</title>
-    <link rel="icon" type="image/svg+xml" href="assets/logo-proview.svg">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
-    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script>window.SUPABASE_URL = window.SUPABASE_URL || ''; window.SUPABASE_ANON_KEY = window.SUPABASE_ANON_KEY || '';</script>
-    <script src="config.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-    <link rel="stylesheet" href="css/main.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0f11" media="(prefers-color-scheme: dark)">
+  <title>ProView · CEN Corse</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo-proview.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
-    <!-- Accueil : avancement des projets en mémoire -->
-    <div class="home-screen" id="home-screen">
-        <header class="home-header">
-            <img src="Logo_CENCorse-removebg-preview.png" alt="CEN Corse" class="home-logo">
-            <h1>Suivi de projet</h1>
-        </header>
-        <div class="home-toolbar">
-            <button type="button" class="btn btn-primary" id="btn-new-project">+ Projet</button>
-            <input type="file" id="file-input-new" accept=".xlsx,.xls" hidden>
-        </div>
-        <div class="projects-grid" id="projects-grid"></div>
-        <p class="home-empty" id="home-empty">Aucun projet — importez un Excel Eurécia</p>
-    </div>
+  <div class="app">
+    <aside class="side">
+      <a class="brand" href="#/">
+        <img src="assets/logo-proview.svg" alt="" width="30" height="30">
+        <span><b>ProView</b><span>Plans de charge · CEN Corse</span></span>
+      </a>
+      <button class="search-btn" id="search-btn" type="button">
+        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <span>Rechercher…</span><kbd>Ctrl K</kbd>
+      </button>
+      <nav class="nav" id="nav" aria-label="Navigation"></nav>
+      <div id="me"></div>
+      <div class="side-foot" id="foot"></div>
+    </aside>
 
-    <div class="dashboard" id="dashboard">
-        <header class="app-header">
-            <button type="button" class="btn btn-ghost" id="btn-home">← Accueil</button>
-            <img src="Logo_CENCorse-removebg-preview.png" alt="" class="brand-logo-sm">
-            <div class="header-meta">
-                <div class="project-name-row">
-                    <strong id="project-name">—</strong>
-                    <button type="button" class="btn btn-ghost btn-rename" id="btn-rename-project" title="Renommer le projet">Renommer</button>
-                </div>
-                <span id="file-label" class="file-label"></span>
-            </div>
-            <div class="header-kpi mono" id="header-kpi"></div>
-            <div class="date-range">
-                <input type="date" id="project-start" aria-label="Début">
-                <span>—</span>
-                <input type="date" id="project-end" aria-label="Fin">
-            </div>
-            <button type="button" class="btn btn-outline" id="btn-replace-excel">Remplacer Excel</button>
-            <input type="file" id="file-input-replace" accept=".xlsx,.xls" hidden>
-        </header>
-
-        <main class="main-content">
-            <p class="db-banner" id="db-banner">Hors ligne</p>
-
-            <section class="kpi-strip" id="kpi-strip" aria-label="Indicateurs clés">
-                <article class="kpi-tile kpi-tile--scope">
-                    <span class="kpi-tile-label">Périmètre</span>
-                    <span class="kpi-tile-value mono" id="kpi-scope">—</span>
-                    <span class="kpi-tile-hint" id="kpi-scope-hint"></span>
-                </article>
-                <article class="kpi-tile kpi-tile--realized">
-                    <span class="kpi-tile-label">Réalisé</span>
-                    <span class="kpi-tile-value mono" id="kpi-realized">—</span>
-                    <span class="kpi-tile-unit">jours</span>
-                </article>
-                <article class="kpi-tile kpi-tile--planned">
-                    <span class="kpi-tile-label">Prévu</span>
-                    <span class="kpi-tile-value mono" id="kpi-planned">—</span>
-                    <span class="kpi-tile-unit">jours</span>
-                </article>
-                <article class="kpi-tile kpi-tile--pct">
-                    <span class="kpi-tile-label">Avancement</span>
-                    <span class="kpi-tile-value mono" id="kpi-pct">—</span>
-                    <span class="kpi-tile-hint" id="kpi-carry-hint"></span>
-                </article>
-            </section>
-
-            <section class="box-previsions" id="box-previsions">
-                <header class="prev-box-header">
-                    <div class="prev-box-header-row">
-                        <h2 class="prev-box-title">Prévisions</h2>
-                        <span class="save-status" id="save-status"></span>
-                    </div>
-                    <div class="prev-toolbar">
-                        <div class="prev-fiche" id="forecast-fiche-display" aria-live="polite">
-                            <span class="prev-fiche-kicker">Fiche en cours</span>
-                            <p class="prev-fiche-name" id="forecast-fiche-name">—</p>
-                            <span class="prev-fiche-sync" id="forecast-fiche-sync" hidden></span>
-                        </div>
-                        <div class="prev-toolbar-actions">
-                            <button type="button" class="btn btn-ghost" id="btn-load-forecast" title="Recharger les prévisions depuis la base">Recharger</button>
-                            <button type="button" class="btn btn-primary" id="btn-save-forecast">Enregistrer</button>
-                        </div>
-                        <select id="forecast-project-select" hidden aria-hidden="true" tabindex="-1"><option value="">—</option></select>
-                        <input type="hidden" id="forecast-project-new" value="">
-                    </div>
-                </header>
-
-                <input type="hidden" id="forecast-year" value="">
-                <div class="prev-year-section">
-                    <div class="year-tabs-row">
-                        <nav class="year-tabs year-tabs--box" id="year-tabs" aria-label="Année"></nav>
-                        <div class="year-add-control">
-                            <input type="number" id="year-add-input" class="year-add-input" min="2000" max="2100" step="1" placeholder="ex. 2027" aria-label="Année à ajouter">
-                            <button type="button" class="btn btn-ghost btn-year-add" id="btn-add-year" title="Ajouter une année de prévision (sans temps Eurécia)">+ Année</button>
-                        </div>
-                    </div>
-                    <div class="prev-year-meta" id="forecast-year-context"></div>
-                </div>
-
-                <div class="previsions-cols">
-                    <article class="prev-panel">
-                        <header class="prev-panel-header">
-                            <h3 id="actions-col-title">Actions</h3>
-                            <p class="prev-actions-hint">Chaque action reporte vers l’année suivante : prévu effectif (N−1) − réalisé (N−1), positif ou négatif (sur-réalisation). Même libellé entre années = même action.</p>
-                        </header>
-                        <div class="previsions-scroll-area">
-                            <div class="previsions-head"><span>Action</span><span class="prev-col-num">Prévu (j)</span><span></span></div>
-                            <div id="manual-missions-list" class="previsions-list"></div>
-                            <div class="prev-add-action">
-                                <input type="text" id="new-mission-name" class="prev-add-name" placeholder="Nouvelle action…" maxlength="200">
-                                <input type="number" id="new-mission-days" class="prev-input prev-add-days" min="0" step="0.1" placeholder="j">
-                                <button type="button" class="btn btn-ghost btn-add-mission" id="btn-add-mission" title="Ajouter l'action">+</button>
-                            </div>
-                        </div>
-                    </article>
-                    <article class="prev-panel" id="collab-col">
-                        <header class="prev-panel-header">
-                            <div>
-                                <h3 id="collab-col-title">Salariés</h3>
-                                <p class="collab-year-note" id="collab-year-note"></p>
-                            </div>
-                        </header>
-                        <div class="previsions-scroll-area">
-                            <div class="previsions-head"><span>Salarié</span><span class="prev-col-num">Prévu (j)</span></div>
-                            <div id="manual-collaborators-list" class="previsions-list"></div>
-                        </div>
-                    </article>
-                </div>
-
-                <footer class="prev-box-footer progress-line inactive" id="progress-block">
-                    <div class="progress-bar-container"><div class="progress-bar-fill" id="global-bar"></div></div>
-                    <span class="mono" id="progress-label">—</span>
-                </footer>
-            </section>
-
-            <section class="analytics-block">
-                <header class="section-head">
-                    <div>
-                        <h2 class="section-title">Analyse</h2>
-                        <p class="section-sub">Répartition et avancement par action</p>
-                    </div>
-                    <nav class="year-tabs year-tabs-charts" id="year-tabs-charts" aria-label="Année affichée"></nav>
-                </header>
-            <div class="charts-layout">
-                <div class="chart-card chart-hero">
-                    <h3 id="chart-actions-title">Actions — avancement</h3>
-                    <div id="chart-completion" class="chart-mount"></div>
-                </div>
-                <div class="charts-row">
-                    <div class="chart-card"><h3>Répartition réalisée</h3><div id="chart-missions-pie" class="chart-mount"></div></div>
-                    <div class="chart-card"><h3 id="chart-collab-title">Salariés — réalisé / prévu</h3><div id="chart-collaborators" class="chart-mount"></div></div>
-                </div>
-                <div class="chart-card chart-wide">
-                    <h3>Cumul dans le temps</h3>
-                    <div id="chart-timeline-inline" class="chart-mount"></div>
-                </div>
-            </div>
-            </section>
-        </main>
-    </div>
-
-    <input type="hidden" id="manual-total-objective">
-    <span id="stat-days" hidden></span>
-    <span id="stat-objective" hidden></span>
-    <span id="stat-missions" hidden></span>
-    <span id="stat-collabs" hidden></span>
-    <span id="global-percent" hidden></span>
-    <span id="realized-days" hidden></span>
-    <span id="objective-days" hidden></span>
-    <span id="timeline-info" hidden></span>
-    <select id="forecast-scope" hidden><option value="year" selected>year</option></select>
-
-    <div class="modal-overlay" id="rename-modal" aria-hidden="true">
-        <div class="modal-dialog" role="dialog" aria-labelledby="rename-modal-title">
-            <h2 id="rename-modal-title">Renommer le projet</h2>
-            <input type="text" id="rename-input" class="rename-input" maxlength="200" autocomplete="off">
-            <div class="modal-actions">
-                <button type="button" class="btn btn-ghost" id="rename-cancel">Annuler</button>
-                <button type="button" class="btn btn-primary" id="rename-confirm">Enregistrer</button>
-            </div>
-        </div>
-    </div>
-
-    <script src="js/app.js"></script>
+    <main class="main">
+      <header class="top">
+        <nav class="crumbs" id="crumbs" aria-label="Fil d'Ariane"></nav>
+        <span class="spacer"></span>
+        <span class="date-chip" id="date-chip" hidden></span>
+      </header>
+      <div class="view" id="view"><p class="note">Chargement…</p></div>
+    </main>
+  </div>
+  <div class="drop-overlay"><div>Déposez les fichiers Excel pour les importer</div></div>
 </body>
 </html>

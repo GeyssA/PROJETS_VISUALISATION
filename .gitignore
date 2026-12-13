@@ -3,3 +3,7 @@ node_modules/
 *.xls
 .DS_Store
 Thumbs.db
+
+# données réelles ou fictives avec des noms : jamais publiées
+donnees-demo/
+.claude/
