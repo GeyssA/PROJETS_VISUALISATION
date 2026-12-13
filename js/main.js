@@ -87,6 +87,7 @@ const app = {
   demo: undefined,
   async offerDemo(slot) {
     if (!slot) return;
+    if (this.demo === undefined && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) this.demo = null; // démo jamais publiée
     if (this.demo === undefined) {
       try { const r = await fetch('donnees-demo/demo.json', { cache: 'no-store' }); this.demo = r.ok ? await r.json() : null; } catch { this.demo = null; }
     }
