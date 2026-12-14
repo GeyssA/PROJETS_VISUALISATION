@@ -2,6 +2,7 @@
 import { MONTHS, IGNORE, suggestProjects, personKey } from './model.js';
 import { norm } from './parse.js';
 import { esc, j, jj, signed, pct, dateFr, STATUS, STATUS_ORDER, pill, progress, avatar, avatarStack, icon, kpi, empty } from './ui.js';
+import { exampleEnd } from './exemple.js';
 import { burnup, monthBars, stackedMonthBars, statusBar, SERIES } from './charts.js';
 
 const WATCH = ['depasse', 'retard', 'nondemarre'];
@@ -469,6 +470,10 @@ export function dataView(M, app) {
       </div>${M.outOfYear ? `<p class="note" style="padding:0 18px 12px">${M.outOfYear} lignes hors de l'année ${M.year} ne sont pas comptées.</p>` : ''}</div></section>
   </div>
 
+  ${S.plan ? `<div class="demo-card" style="margin:0 0 16px"><span class="di">${icon('sparkle', 18)}</span>
+    <span><b>Exemple d'extraction Eurécia (fictive)</b><small>Un fichier au format Eurécia inventé à partir du plan de charge chargé : mêmes personnes et mêmes projets, jours tirés au hasard jusqu'au ${dateFr(exampleEnd(S.plan.annee))}. Pour montrer le suivi mensuel avant les vraies extractions.</small></span>
+    <span class="demo-actions"><button class="btn" data-example="download">${icon('data', 15)} Télécharger</button><button class="btn primary" data-example="import">Importer ici</button></span></div>` : ''}
+
   <section class="card" style="margin-bottom:16px"><header><h2>Libellés Eurécia à rattacher</h2><span class="hint">${M.unmatched.length ? `${M.unmatched.length} libellé${M.unmatched.length > 1 ? 's' : ''} · ${jj(M.unmatched.reduce((s, u) => s + u.days, 0))}` : 'tout est rattaché'}</span></header>
     <div class="body flush">
       <p class="explain" style="padding:0 18px 10px;margin:0">Les temps sont rattachés automatiquement quand le libellé de l'axe Eurécia reprend le code Eurécia N1 ou le nom du projet du plan. Pour les autres, choisissez le projet une fois : ProView s'en souviendra.</p>
@@ -503,6 +508,7 @@ export function dataView(M, app) {
     mount(root) {
       bindDrop(root, app);
       app.offerDemo(root.querySelector('#demo-slot'));
+      root.querySelectorAll('[data-example]').forEach((b) => b.addEventListener('click', () => app.example(b.dataset.example)));
       root.querySelector('[data-remove-plan]')?.addEventListener('click', () => app.removePlan());
       root.querySelectorAll('[data-remove-file]').forEach((b) => b.addEventListener('click', () => app.removeFile(b.dataset.removeFile)));
       root.querySelectorAll('[data-map]').forEach((s) => s.addEventListener('change', () => s.value && app.setMapping(s.dataset.map, s.value)));

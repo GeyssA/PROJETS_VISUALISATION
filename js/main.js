@@ -1,6 +1,7 @@
 // ProView : point d'entrée (état, navigation, import, palette de recherche).
 import { readWorkbookFile, parsePlan, parseEurecia, norm } from './parse.js';
 import { buildModel } from './model.js';
+import { buildExample } from './exemple.js';
 import * as store from './store.js';
 import { esc, j, dateFr, icon, avatar, toast } from './ui.js';
 import { welcome, overview, projectsView, projectView, teamView, personView, dataView } from './views.js';
@@ -81,6 +82,17 @@ const app = {
   async resetAll() {
     if (!confirm('Effacer le plan de charge, les extractions et les rattachements enregistrés dans ce navigateur ?')) return;
     await store.clear(); this.state = store.emptyState(); this.rebuild(); location.hash = '#/'; render();
+  },
+
+  // extraction Eurécia fictive tirée du plan chargé : à télécharger ou à importer directement
+  async example(mode) {
+    if (!this.state.plan) return;
+    try {
+      const ex = buildExample(this.state.plan);
+      if (mode === 'download') { window.XLSX.writeFile(ex.wb, ex.fileName); toast(`Téléchargé : <b>${esc(ex.fileName)}</b> (${ex.lines} lignes)`); return; }
+      const buf = window.XLSX.write(ex.wb, { type: 'array', bookType: 'xlsx' });
+      await this.importFiles([new File([buf], ex.fileName)]);
+    } catch (e) { console.error(e); toast(esc(e.message || e), 'err'); }
   },
 
   // données de démonstration : présentes seulement en local (dossier non publié)
@@ -260,12 +272,34 @@ function bindGlobal() {
   });
 }
 
+// ------------------------------------------------------------ thème clair / sombre
+
+function bindTheme() {
+  const btn = $('#theme-switch');
+  const sys = matchMedia('(prefers-color-scheme: dark)');
+  const apply = (t) => {
+    document.documentElement.dataset.theme = t;
+    $('meta[name="theme-color"]').content = t === 'dark' ? '#0e0f11' : '#f6f6f4';
+    btn.setAttribute('aria-checked', String(t === 'dark'));
+    btn.title = t === 'dark' ? 'Passer en thème clair' : 'Passer en thème sombre';
+  };
+  apply(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  btn.addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('proview.theme', t); } catch { /* navigation privée */ }
+    apply(t);
+  });
+  // tant que rien n'est choisi, on suit le système
+  sys.addEventListener('change', (e) => { let saved = null; try { saved = localStorage.getItem('proview.theme'); } catch { /* */ } if (!saved) apply(e.matches ? 'dark' : 'light'); });
+}
+
 async function start() {
   if (!window.XLSX) { $('#view').innerHTML = '<p class="note">La bibliothèque de lecture Excel n\'a pas pu être chargée (connexion ?).</p>'; }
   const saved = await store.load();
   if (saved) app.state = { ...store.emptyState(), ...saved, settings: { ...store.emptyState().settings, ...(saved.settings || {}) } };
   app.rebuild();
   bindGlobal();
+  bindTheme();
   render();
 }
 

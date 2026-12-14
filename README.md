@@ -7,8 +7,9 @@ ProView croise **le plan de charge annuel** (jours prévus par personne et par p
 1. En début d'année, déposer le fichier Excel du plan de charge (feuille « plan charge » ; capacités lues dans la feuille de synthèse « Nb de jours max PdC »).
 2. Chaque mois, déposer l'extraction Eurécia des temps (mensuelle ou générale). Les lignes déjà présentes dans un autre fichier sont ignorées ; un fichier du même nom remplace l'ancien.
 3. Les libellés d'axe Eurécia sont rattachés aux projets par le code « CODE EURECIA N1 » ou le nom du projet. Les autres se rattachent une fois dans **Données** et ProView s'en souvient.
+4. Pour montrer le suivi avant d'avoir les vraies extractions : **Données → Exemple d'extraction Eurécia (fictive)** fabrique, à partir du plan chargé, un fichier au format Eurécia (mêmes personnes et projets, jours tirés au hasard jusqu'à la fin du dernier mois écoulé). On peut le télécharger ou l'importer directement.
 
-Écrans : vue d'ensemble, projets (liste + fiche), équipe (liste + fiche personne), données. `Ctrl K` ouvre la recherche.
+Écrans : vue d'ensemble, projets (liste + fiche), équipe (liste + fiche personne), données. `Ctrl K` ouvre la recherche. L'interrupteur en haut à droite passe du thème clair au thème sombre (choix mémorisé dans le navigateur).
 
 ## Règles de calcul
 
