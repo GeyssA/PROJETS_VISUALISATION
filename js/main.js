@@ -276,7 +276,6 @@ function bindGlobal() {
 
 function bindTheme() {
   const btn = $('#theme-switch');
-  const sys = matchMedia('(prefers-color-scheme: dark)');
   const apply = (t) => {
     document.documentElement.dataset.theme = t;
     $('meta[name="theme-color"]').content = t === 'dark' ? '#0e0f11' : '#f6f6f4';
@@ -289,8 +288,6 @@ function bindTheme() {
     try { localStorage.setItem('proview.theme', t); } catch { /* navigation privée */ }
     apply(t);
   });
-  // tant que rien n'est choisi, on suit le système
-  sys.addEventListener('change', (e) => { let saved = null; try { saved = localStorage.getItem('proview.theme'); } catch { /* */ } if (!saved) apply(e.matches ? 'dark' : 'light'); });
 }
 
 async function start() {
